@@ -27,6 +27,14 @@ Screens:
             )
         );
 
+        // 김승동 팀장님
+        Set(
+            varIsViewer,
+            Lower(varMyEmail) = "seung.kim@tym.world"||
+            Lower(varMyEmail) = "eunseong.kim@tym.world" ||
+            Lower(varMyEmail) = "yisu.hong@tym.world"
+        );
+
         // [1] UserInfo_DB 이름 컬럼이 있으면 우선 사용
         Set(
             varMyNameFromDB,
@@ -340,11 +348,18 @@ Screens:
                                       (!varIncludeCompleted && varIncludeRejected && CloseResult = "Cancelled")
                                   ),
 
-                                  // 작업자 / 일반사용자 조건
+                                  // 역할별 조회 범위
                                   If(
-                                      varIsWorker,
+                                      varIsWorker || varIsViewer,
+                                      // 작업자·전체조회자: 전체
                                       true,
-                                      RequesterEmail = varMyEmail
+                                      If(
+                                          varIsTeamLeader,
+                                          // 팀장: 자기 팀 건 전체
+                                          RequesterTeamSnapshot = varMyTeam,
+                                          // 일반 사용자: 본인 건만
+                                          RequesterEmail = varMyEmail
+                                      )
                                   ),
 
                                   // 검색 조건 - 제목/요청자/요청번호 중간 포함 검색
@@ -567,7 +582,7 @@ Screens:
                   X: =10
                   Y: =38
             - txtSearch:
-                Control: ModernTextInput@1.0.0
+                Control: ModernTextInput@1.1.1
                 Properties:
                   Default: |+
                     =
@@ -674,39 +689,24 @@ Screens:
                         FocusedBorderColor: =RGBA(98, 100, 167, 1)
                         FocusedBorderThickness: =2
                         Items: |-
-                          =If(
-                              varIsWorker,
-                              // 작업자일 때: 본인이 맡은 작업만 표시
-                              SortByColumns(
-                                  Filter(
-                                      das,
-                                      SubmittedAt >= varDateFrom,
-                                      SubmittedAt < DateAdd(Today(), 1, TimeUnit.Days),
-                                      Stage = "InProgress",
-                                      IsBlank(txtSearch.Text) ||
-                                      !IsBlank(Find(Lower(txtSearch.Text), Lower(제목))) ||
-                                      !IsBlank(Find(Lower(txtSearch.Text), Lower(RequesterName))) ||
-                                      !IsBlank(Find(Lower(txtSearch.Text), Lower(RequestNo)))
-                                  ),
-                                  "StartedAt",
-                                  SortOrder.Descending
+                          =SortByColumns(
+                              Filter(
+                                  das,
+                                  SubmittedAt >= varDateFrom,
+                                  SubmittedAt < DateAdd(Today(), 1, TimeUnit.Days),
+                                  Stage = "InProgress",
+
+                                  // 진행중은 전체 공개 (시작실 업무 과부하 파악 목적)
+                                  // 역할 분기 없이 모든 사용자가 전체 조회
+
+                                  // 검색 조건
+                                  IsBlank(txtSearch.Text) ||
+                                  !IsBlank(Find(Lower(txtSearch.Text), Lower(제목))) ||
+                                  !IsBlank(Find(Lower(txtSearch.Text), Lower(RequesterName))) ||
+                                  !IsBlank(Find(Lower(txtSearch.Text), Lower(RequestNo)))
                               ),
-                              // 팀장·일반 사용자: 본인이 등록한 작업만 표시
-                              SortByColumns(
-                                  Filter(
-                                      das,
-                                      SubmittedAt >= varDateFrom,
-                                      SubmittedAt < DateAdd(Today(), 1, TimeUnit.Days),
-                                      Stage = "InProgress",
-                                      RequesterEmail = varMyEmail,
-                                      IsBlank(txtSearch.Text) ||
-                                      !IsBlank(Find(Lower(txtSearch.Text), Lower(제목))) ||
-                                      !IsBlank(Find(Lower(txtSearch.Text), Lower(RequesterName))) ||
-                                      !IsBlank(Find(Lower(txtSearch.Text), Lower(RequestNo)))
-                                  ),
-                                  "StartedAt",
-                                  SortOrder.Descending
-                              )
+                              "StartedAt",
+                              SortOrder.Descending
                           )
                         TemplateSize: =86
                         Width: =315
@@ -1900,9 +1900,9 @@ Screens:
                                         WorkRequestComments_DB,
                                         Defaults(WorkRequestComments_DB),
                                         {
-                                            Title: "Comment",
+                                            제목: "Comment",
                                             RequestID: varSelectedRequest.ID,
-                                            RequestTitle: varSelectedRequest.Title,
+                                            RequestTitle: varSelectedRequest.제목,
                                             RequestNo: varSelectedRequest.RequestNo,
                                             CommentText: varMyName & "님이 팀장 반려했습니다. 사유: " & Trim(txtLeaderRejectReason.Text),
                                             CommentType: "LeaderReject",
@@ -1925,7 +1925,7 @@ Screens:
                                                 "<h3>작업의뢰 반려 안내</h3>",
                                                 "<p>아래 작업의뢰가 팀장에 의해 반려되었습니다.</p>",
                                                 "<p><b>요청번호:</b> ", varSelectedRequest.RequestNo, "</p>",
-                                                "<p><b>제목:</b> ", varSelectedRequest.Title, "</p>",
+                                                "<p><b>제목:</b> ", varSelectedRequest.제목, "</p>",
                                                 "<p><b>반려자:</b> ", varMyName, "</p>",
                                                 "<p><b>반려사유:</b> ", Trim(txtLeaderRejectReason.Text), "</p>",
                                                 "<p><a href='", varAppUrl, "'>앱 바로가기</a></p>",
@@ -1988,9 +1988,9 @@ Screens:
                                     WorkRequestComments_DB,
                                     Defaults(WorkRequestComments_DB),
                                     {
-                                        Title: "Comment",
+                                        제목: "Comment",
                                         RequestID: varSelectedRequest.ID,
-                                        RequestTitle: varSelectedRequest.Title,
+                                        RequestTitle: varSelectedRequest.제목,
                                         RequestNo: varSelectedRequest.RequestNo,
                                         CommentText: varMyName & "님이 팀장 승인을 완료했습니다. 작업자 확인 대기 상태입니다.",
                                         CommentType: "LeaderApprove",
@@ -2014,7 +2014,7 @@ Screens:
                                             "<h3>팀장 승인 완료</h3>",
                                             "<p>의뢰하신 작업이 팀장 승인되었습니다.</p>",
                                             "<p><b>요청번호:</b> ", varSelectedRequest.RequestNo, "</p>",
-                                            "<p><b>제목:</b> ", varSelectedRequest.Title, "</p>",
+                                            "<p><b>제목:</b> ", varSelectedRequest.제목, "</p>",
                                             "<p><b>다음 단계:</b> 작업자 수락 대기</p>",
                                             "<p><a href='", varAppUrl, "'>앱 바로가기</a></p>",
                                             "</div>"
@@ -2034,7 +2034,7 @@ Screens:
                                             "<h3>작업자 확인 요청</h3>",
                                             "<p>팀장 승인된 작업의뢰가 있습니다. 수락 또는 반려를 진행해 주세요.</p>",
                                             "<p><b>요청번호:</b> ", varSelectedRequest.RequestNo, "</p>",
-                                            "<p><b>제목:</b> ", varSelectedRequest.Title, "</p>",
+                                            "<p><b>제목:</b> ", varSelectedRequest.제목, "</p>",
                                             "<p><b>의뢰자:</b> ", varSelectedRequest.RequesterName, "</p>",
                                             "<p><a href='", varAppUrl, "'>앱 바로가기</a></p>",
                                             "</div>"
@@ -2059,7 +2059,7 @@ Screens:
                               X: =29
                               Y: =54
                         - txtLeaderRejectReason:
-                            Control: ModernTextInput@1.0.0
+                            Control: ModernTextInput@1.1.1
                             Properties:
                               BorderColor: =RGBA(203, 213, 225, 1)
                               BorderStyle: =BorderStyle.Solid
@@ -2175,9 +2175,9 @@ Screens:
                                         WorkRequestComments_DB,
                                         Defaults(WorkRequestComments_DB),
                                         {
-                                            Title: "Comment",
+                                            제목: "Comment",
                                             RequestID: varSelectedRequest.ID,
-                                            RequestTitle: varSelectedRequest.Title,
+                                            RequestTitle: varSelectedRequest.제목,
                                             RequestNo: varSelectedRequest.RequestNo,
                                             CommentText: varMyName & "님이 작업을 반려했습니다. 사유: " & Trim(txtWorkerRejectReason.Text),
                                             CommentType: "WorkerReject",
@@ -2201,7 +2201,7 @@ Screens:
                                                 "<h3>작업자 반려 안내</h3>",
                                                 "<p>작업자가 아래 작업의뢰를 반려했습니다.</p>",
                                                 "<p><b>요청번호:</b> ", varSelectedRequest.RequestNo, "</p>",
-                                                "<p><b>제목:</b> ", varSelectedRequest.Title, "</p>",
+                                                "<p><b>제목:</b> ", varSelectedRequest.제목, "</p>",
                                                 "<p><b>작업자:</b> ", varMyName, "</p>",
                                                 "<p><b>반려사유:</b> ", Trim(txtWorkerRejectReason.Text), "</p>",
                                                 "<p><a href='", varAppUrl, "'>앱 바로가기</a></p>",
@@ -2225,7 +2225,7 @@ Screens:
                                                 "<h3>작업자 반려 안내</h3>",
                                                 "<p>의뢰하신 작업이 작업자에 의해 반려되었습니다.</p>",
                                                 "<p><b>요청번호:</b> ", varSelectedRequest.RequestNo, "</p>",
-                                                "<p><b>제목:</b> ", varSelectedRequest.Title, "</p>",
+                                                "<p><b>제목:</b> ", varSelectedRequest.제목, "</p>",
                                                 "<p><b>작업자:</b> ", varMyName, "</p>",
                                                 "<p><b>반려사유:</b> ", Trim(txtWorkerRejectReason.Text), "</p>",
                                                 "<p><a href='", varAppUrl, "'>앱 바로가기</a></p>",
@@ -2289,9 +2289,9 @@ Screens:
                                     WorkRequestComments_DB,
                                     Defaults(WorkRequestComments_DB),
                                     {
-                                        Title: "Comment",
+                                        제목: "Comment",
                                         RequestID: varSelectedRequest.ID,
-                                        RequestTitle: varSelectedRequest.Title,
+                                        RequestTitle: varSelectedRequest.제목,
                                         RequestNo: varSelectedRequest.RequestNo,
                                         CommentText: varMyName & "님이 작업을 완료했습니다.",
                                         CommentType: "WorkComplete",
@@ -2315,7 +2315,7 @@ Screens:
                                             "<h3>작업 완료</h3>",
                                             "<p>의뢰하신 작업이 작업자에 의해 완료되었습니다.</p>",
                                             "<p><b>요청번호:</b> ", varSelectedRequest.RequestNo, "</p>",
-                                            "<p><b>제목:</b> ", varSelectedRequest.Title, "</p>",
+                                            "<p><b>제목:</b> ", varSelectedRequest.제목, "</p>",
                                             "<p><b>작업자:</b> ", varMyName, "</p>",
                                             "<p><a href='", varAppUrl, "'>앱 바로가기</a></p>",
                                             "</div>"
@@ -2335,7 +2335,7 @@ Screens:
                                             "<h3>작업 완료</h3>",
                                             "<p>작업 완료 처리되었습니다.</p>",
                                             "<p><b>요청번호:</b> ", varSelectedRequest.RequestNo, "</p>",
-                                            "<p><b>제목:</b> ", varSelectedRequest.Title, "</p>",
+                                            "<p><b>제목:</b> ", varSelectedRequest.제목, "</p>",
                                             "<p><a href='", varAppUrl, "'>앱 바로가기</a></p>",
                                             "</div>"
                                         ),
@@ -2354,7 +2354,7 @@ Screens:
                                             "<h3>작업 완료</h3>",
                                             "<p>작업이 완료 처리되었습니다.</p>",
                                             "<p><b>요청번호:</b> ", varSelectedRequest.RequestNo, "</p>",
-                                            "<p><b>제목:</b> ", varSelectedRequest.Title, "</p>",
+                                            "<p><b>제목:</b> ", varSelectedRequest.제목, "</p>",
                                             "<p><b>작업자:</b> ", varMyName, "</p>",
                                             "<p><a href='", varAppUrl, "'>앱 바로가기</a></p>",
                                             "</div>"
@@ -2379,7 +2379,7 @@ Screens:
                               X: =27
                               Y: =53
                         - txtWorkerRejectReason:
-                            Control: ModernTextInput@1.0.0
+                            Control: ModernTextInput@1.1.1
                             Properties:
                               BorderColor: =RGBA(226, 232, 240, 1)
                               BorderStyle: =BorderStyle.Solid
@@ -2430,9 +2430,9 @@ Screens:
                                     WorkRequestComments_DB,
                                     Defaults(WorkRequestComments_DB),
                                     {
-                                        Title: "Comment",
+                                        제목: "Comment",
                                         RequestID: varSelectedRequest.ID,
-                                        RequestTitle: varSelectedRequest.Title,
+                                        RequestTitle: varSelectedRequest.제목,
                                         RequestNo: varSelectedRequest.RequestNo,
                                         CommentText: varMyName & "님이 작업을 수락하여 진행중 상태로 변경되었습니다.",
                                         CommentType: "WorkerAccept",
@@ -2456,7 +2456,7 @@ Screens:
                                             "<h3>작업자 수락 완료</h3>",
                                             "<p>작업자가 작업을 수락하여 진행중 상태로 전환되었습니다.</p>",
                                             "<p><b>요청번호:</b> ", varSelectedRequest.RequestNo, "</p>",
-                                            "<p><b>제목:</b> ", varSelectedRequest.Title, "</p>",
+                                            "<p><b>제목:</b> ", varSelectedRequest.제목, "</p>",
                                             "<p><b>작업자:</b> ", varMyName, "</p>",
                                             "<p><a href='", varAppUrl, "'>앱 바로가기</a></p>",
                                             "</div>"
@@ -2479,7 +2479,7 @@ Screens:
                                             "<h3>작업 시작 안내</h3>",
                                             "<p>작업자가 작업을 수락하여 작업이 시작되었습니다.</p>",
                                             "<p><b>요청번호:</b> ", varSelectedRequest.RequestNo, "</p>",
-                                            "<p><b>제목:</b> ", varSelectedRequest.Title, "</p>",
+                                            "<p><b>제목:</b> ", varSelectedRequest.제목, "</p>",
                                             "<p><b>작업자:</b> ", varMyName, "</p>",
                                             "<p><a href='", varAppUrl, "'>앱 바로가기</a></p>",
                                             "</div>"
@@ -2598,9 +2598,9 @@ Screens:
                                   WorkRequestComments_DB,
                                   Defaults(WorkRequestComments_DB),
                                   {
-                                      Title: "Comment",
+                                      제목: "Comment",
                                       RequestID: Self.LastSubmit.ID,
-                                      RequestTitle: Self.LastSubmit.Title,
+                                      RequestTitle: Self.LastSubmit.제목,
                                       RequestNo: varNewRequestNo,
                                       CommentText: varMyName & "님이 작업의뢰를 등록했습니다.",
                                       CommentType: "Submit",
@@ -2624,7 +2624,7 @@ Screens:
                                           "<h3>작업의뢰 승인 요청</h3>",
                                           "<p>아래 작업의뢰에 대한 팀장 승인이 필요합니다.</p>",
                                           "<p><b>요청번호:</b> ", varNewSavedRequest.RequestNo, "</p>",
-                                          "<p><b>제목:</b> ", varNewSavedRequest.Title, "</p>",
+                                          "<p><b>제목:</b> ", varNewSavedRequest.제목, "</p>",
                                           "<p><b>의뢰자:</b> ", varNewSavedRequest.RequesterName, "</p>",
                                           "<p><b>팀:</b> ", varNewSavedRequest.RequesterTeamSnapshot, "</p>",
                                           "<p><b>프로젝트:</b> ", Coalesce(varNewSavedRequest.ProjectName, "-"), "</p>",
@@ -2801,7 +2801,7 @@ Screens:
                                     Width: =30
                                     Y: =DataCardKey7.Y
                               - cmbProjectName:
-                                  Control: ModernCombobox@1.0.0
+                                  Control: ModernCombobox@1.1.1
                                   Properties:
                                     DefaultSelectedItems: =[]
                                     InputTextPlaceholder: ="프로젝트명을 검색하거나 선택하세요"
@@ -2850,7 +2850,7 @@ Screens:
                               Default: =ThisItem.RelatedModel
                               DisplayName: =DataSourceInfo([@das],DataSourceInfo.DisplayName,'RelatedModel0')
                               MaxLength: =DataSourceInfo([@das], DataSourceInfo.MaxLength, 'RelatedModel0')
-                              Required: =true
+                              Required: =false
                               Update: =Trim(txtRelatedModel.Value)
                               Width: =375
                               X: =1
@@ -2972,7 +2972,7 @@ Screens:
                               DisplayName: =DataSourceInfo([@das],DataSourceInfo.DisplayName,'RequestQty')
                               Height: =117
                               MaxLength: =DataSourceInfo([@das], DataSourceInfo.MaxLength, 'RequestQty')
-                              Required: =true
+                              Required: =false
                               Update: =txtRequestQty.Value
                               Width: =375
                               X: =0
@@ -3051,7 +3051,7 @@ Screens:
                                     X: =26
                                     Y: =10
                               - dpDesiredDueDate:
-                                  Control: ModernDatePicker@1.0.0
+                                  Control: ModernDatePicker@1.0.1
                                   Properties:
                                     DefaultDate: |-
                                       =If(
@@ -3271,9 +3271,9 @@ Screens:
                           // =============================
                           If(
                               IsEmpty(cmbProjectName.SelectedItems) ||
-                              IsBlank(Trim(txtRelatedModel.Value)) ||
+                             // IsBlank(Trim(txtRelatedModel.Value)) ||
                               IsBlank(Trim(txtPartDescription.Value)) ||
-                              IsBlank(Trim(txtRequestQty.Value)) ||
+                              //IsBlank(Trim(txtRequestQty.Value)) ||
                               IsBlank(dpDesiredDueDate.SelectedDate),
 
                               Notify(
@@ -3624,9 +3624,9 @@ Screens:
                         WorkRequestComments_DB,
                         Defaults(WorkRequestComments_DB),
                         {
-                            Title: "Comment",
+                            제목: "Comment",
                             RequestID: varSelectedRequest.ID,
-                            RequestTitle: varSelectedRequest.Title,
+                            RequestTitle: varSelectedRequest.제목,
                             RequestNo: varSelectedRequest.RequestNo,
                             CommentText: varMyName & "님이 긴급 건으로 대리 승인 처리했습니다. 작업자 확인 대기 상태입니다.",
                             CommentType: "SelfApprove",
@@ -3651,7 +3651,7 @@ Screens:
                                 "<p>긴급 건으로 의뢰자가 대리 승인 처리한 작업의뢰가 있습니다.</p>",
                                 "<p>수락 또는 반려를 진행해 주세요.</p>",
                                 "<p><b>요청번호:</b> ", varSelectedRequest.RequestNo, "</p>",
-                                "<p><b>제목:</b> ", varSelectedRequest.Title, "</p>",
+                                "<p><b>제목:</b> ", varSelectedRequest.제목, "</p>",
                                 "<p><b>의뢰자:</b> ", varSelectedRequest.RequesterName, "</p>",
                                 "<p><a href='", varAppUrl, "'>앱 바로가기</a></p>",
                                 "</div>"
