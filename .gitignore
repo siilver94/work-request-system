@@ -1,0 +1,14 @@
+# Power Apps 내보내기 패키지 — 테넌트·SharePoint 연결 정보가 포함되므로 공개 저장소에 올리지 않음
+*.msapp
+*.zip
+
+# 로컬 설정·비밀값
+.env
+*.local.*
+
+# OS / 편집기
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+~$*
