@@ -7,7 +7,7 @@ Screens:
         =// 앱 바로가기 URL
         Set(
             varAppUrl,
-            "https://apps.powerapps.com/play/e/ad9a8659-6733-e9a7-8538-15b993f9459a/a/ce55243d-1e25-4941-aa0e-aa3fdc2576ca?tenantId=f68dbec8-0e62-41cb-98b3-22f1aa40c4ea&hint=59dcc817-6c57-4dc8-ae81-5a7acfe3ae48&sourcetime=1773641347859"
+            "https://apps.powerapps.com/play/e/<ENVIRONMENT_ID>/a/<APP_ID>?tenantId=<TENANT_ID>"
         );
 
         //대리승인 팝업
@@ -27,12 +27,12 @@ Screens:
             )
         );
 
-        // 김승동 팀장님
+        // 전체 조회 권한자 (관리자·개발자) — 배포 시 실제 이메일로 교체
         Set(
             varIsViewer,
-            Lower(varMyEmail) = "seung.kim@tym.world"||
-            Lower(varMyEmail) = "eunseong.kim@tym.world" ||
-            Lower(varMyEmail) = "yisu.hong@tym.world"
+            Lower(varMyEmail) = "viewer1@contoso.com"||
+            Lower(varMyEmail) = "viewer2@contoso.com" ||
+            Lower(varMyEmail) = "viewer3@contoso.com"
         );
 
         // [1] UserInfo_DB 이름 컬럼이 있으면 우선 사용
@@ -67,8 +67,7 @@ Screens:
         // =============================
         // [2] 작업자 이메일 고정
         // =============================
-        Set(varWorkerEmail, Lower("jung.kim@tym.world"));
-        //Set(varWorkerEmail, Lower("eunseong.kim@tym.world"));
+        Set(varWorkerEmail, Lower("worker@contoso.com"));
 
         // =============================
         // [3] 현재 사용자 정보를 UserInfo_DB에서 조회
