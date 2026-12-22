@@ -1,0 +1,7 @@
+Title,RequestID,RequestTitle,RequestNo,CommentText,CommentType,CommentByName,CommentByEmail,CommentRole,CommentAt,IsSystemComment,IsVisible
+Comment,3,페달 교체 작업,WR-2026-0003,이샘플님이 작업의뢰를 등록했습니다.,Submit,이샘플,member.a2@contoso.com,Requester,2026-12-03T10:00:00,Yes,Yes
+Comment,3,페달 교체 작업,WR-2026-0003,홍길동님이 팀장 승인을 완료했습니다. 작업자 확인 대기 상태입니다.,LeaderApprove,홍길동,leader.a@contoso.com,Leader,2026-12-03T11:00:00,Yes,Yes
+Comment,3,페달 교체 작업,WR-2026-0003,정작업님이 작업을 수락하여 진행중 상태로 변경되었습니다.,WorkerAccept,정작업,worker@contoso.com,Worker,2026-12-04T09:00:00,Yes,Yes
+Comment,4,케이블 고정 브래킷 샘플,WR-2026-0004,김예시님이 긴급 건으로 대리 승인 처리했습니다. 작업자 확인 대기 상태입니다.,SelfApprove,김예시,member.a1@contoso.com,Requester,2026-11-28T08:35:00,Yes,Yes
+Comment,4,케이블 고정 브래킷 샘플,WR-2026-0004,정작업님이 작업을 완료했습니다.,WorkComplete,정작업,worker@contoso.com,Worker,2026-12-02T17:00:00,Yes,Yes
+Comment,5,시험 지그 보강,WR-2026-0005,정작업님이 작업을 반려했습니다. 사유: 외주 가공 필요 (시작실 설비로 불가),WorkerReject,정작업,worker@contoso.com,Worker,2026-11-26T09:00:00,Yes,Yes
