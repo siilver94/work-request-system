@@ -1,0 +1,8 @@
+e-mail,이름_한글,부문,팀,직급2
+leader.a@contoso.com,홍길동,연구개발부문,설계1팀,팀장
+member.a1@contoso.com,김예시,연구개발부문,설계1팀,선임
+member.a2@contoso.com,이샘플,연구개발부문,설계1팀,주임
+leader.b@contoso.com,박테스트,연구개발부문,시험팀,팀장
+member.b1@contoso.com,최더미,연구개발부문,시험팀,책임
+worker@contoso.com,정작업,연구지원부문,시작실,책임
+viewer1@contoso.com,강관리,연구지원부문,연구관리팀,팀장
